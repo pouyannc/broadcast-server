@@ -1,9 +1,7 @@
 package main
 
 import (
-	"fmt"
 	"log"
-	"time"
 
 	"github.com/gorilla/websocket"
 )
@@ -16,7 +14,6 @@ func connectServer(url string) {
 		log.Println(err)
 		return
 	}
-	fmt.Printf("Connected to %v\n", conn.RemoteAddr())
 	defer conn.Close()
 
 	done := make(chan struct{})
@@ -32,15 +29,12 @@ func connectServer(url string) {
 		}
 	}()
 
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-
 	for {
 		select {
 		case <-done:
 			return
-		case t := <-ticker.C:
-			err := conn.WriteMessage(websocket.TextMessage, []byte(t.String()))
+		case m := <-messageC:
+			err := conn.WriteMessage(websocket.TextMessage, []byte(m))
 			if err != nil {
 				log.Println(err)
 				return

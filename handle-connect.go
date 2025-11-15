@@ -21,6 +21,9 @@ func handleConnect(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.Close()
 	fmt.Printf("Connection from %v\n", conn.RemoteAddr())
+	allClientConnections = append(allClientConnections, conn)
+	fmt.Println("Current number of connected clients: ", len(allClientConnections))
+
 	for {
 		messageType, message, err := conn.ReadMessage()
 		if err != nil {
@@ -32,8 +35,14 @@ func handleConnect(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				log.Println(err)
 			}
-			continue
 		}
-		log.Printf("Recieve message %s", string(message))
+		log.Printf("Recieved message: %s", string(message))
+
+		for _, c := range allClientConnections {
+			err = c.WriteMessage(websocket.TextMessage, message)
+			if err != nil {
+				log.Println(err)
+			}
+		}
 	}
 }

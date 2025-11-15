@@ -1,5 +1,7 @@
 package main
 
-func messageServer() {
+var messageC = make(chan string)
 
+func messageServer(message string) {
+	messageC <- message
 }

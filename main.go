@@ -1,11 +1,17 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"strings"
+
+	"github.com/gorilla/websocket"
 )
+
+var allClientConnections []*websocket.Conn
 
 func main() {
 
@@ -17,7 +23,18 @@ func main() {
 	}
 
 	if args[0] == "connect" {
-		connectServer("ws://localhost:8080/ws")
+		go connectServer("ws://localhost:8080/ws")
+
+		reader := bufio.NewReader(os.Stdin)
+		fmt.Println("Connected to broadcast server.\n Type a message to broadcast (type 'exit' to disconnect):")
+
+		for {
+			fmt.Print("> ")
+			input, _ := reader.ReadString('\n')
+			input = strings.TrimSpace(input)
+
+			messageServer(input)
+		}
 	}
 
 	if args[0] == "start" {
