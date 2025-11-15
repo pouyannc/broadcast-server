@@ -1,45 +1,23 @@
 package main
 
 import (
-	"fmt"
 	"log"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/gorilla/websocket"
 )
 
-func connectServer(url string) {
+func connectServer() tea.Msg {
+	serverUrl := "ws://localhost:8080/ws"
+
 	dialer := websocket.DefaultDialer
 
-	conn, _, err := dialer.Dial(url, nil)
+	var conn serverConn
+	conn, _, err := dialer.Dial(serverUrl, nil)
 	if err != nil {
 		log.Println(err)
-		return
+		return serverData{err: err}
 	}
-	defer conn.Close()
 
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for {
-			_, message, err := conn.ReadMessage()
-			if err != nil {
-				log.Println(err)
-				return
-			}
-			fmt.Printf("%s\n", string(message))
-		}
-	}()
-
-	for {
-		select {
-		case <-done:
-			return
-		case m := <-messageC:
-			err := conn.WriteMessage(websocket.TextMessage, []byte(m))
-			if err != nil {
-				log.Println(err)
-				return
-			}
-		}
-	}
+	return conn
 }

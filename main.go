@@ -26,18 +26,6 @@ func main() {
 			fmt.Printf("Oops, there was an error: %v\n", err)
 			os.Exit(1)
 		}
-
-		// go connectServer("ws://localhost:8080/ws")
-
-		// reader := bufio.NewReader(os.Stdin)
-		// fmt.Println("Connected to broadcast server.\n Type a message to broadcast (type 'exit' to disconnect):")
-
-		// for {
-		// 	input, _ := reader.ReadString('\n')
-		// 	input = strings.TrimSpace(input)
-
-		// 	messageServer(input)
-		// }
 	}
 
 	if args[0] == "start" {
