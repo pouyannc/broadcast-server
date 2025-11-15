@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 
 	"github.com/gorilla/websocket"
@@ -25,7 +26,7 @@ func connectServer(url string) {
 				log.Println(err)
 				return
 			}
-			log.Printf("recv: %s", message)
+			fmt.Printf("%s\n", string(message))
 		}
 	}()
 
