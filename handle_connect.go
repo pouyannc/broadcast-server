@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"slices"
 
 	"github.com/gorilla/websocket"
 )
@@ -31,13 +32,22 @@ func handleConnect(w http.ResponseWriter, r *http.Request) {
 	defer conn.Close()
 	log.Printf("Connection from %s at addr: %v\n", username, conn.RemoteAddr())
 
+	connectionNotice := fmt.Sprintf("~~ %s entered the server. ~~", username)
+	err = writeTextToAllConnections([]byte(connectionNotice))
+	if err != nil {
+		log.Println(err)
+	}
+
 	allClientConnections = append(allClientConnections, clientConnection{username: username, conn: conn})
 	log.Println("Current number of connected clients: ", len(allClientConnections))
 
 	for {
 		messageType, message, err := conn.ReadMessage()
 		if err != nil {
-			log.Println(err)
+			allClientConnections = removeConn(conn)
+			disconnectionNotice := fmt.Sprintf("~~ %s has left the server. ~~", username)
+			writeTextToAllConnections([]byte(disconnectionNotice))
+			log.Println("Read error: ", err)
 			return
 		}
 		if messageType == websocket.BinaryMessage {
@@ -48,11 +58,30 @@ func handleConnect(w http.ResponseWriter, r *http.Request) {
 		}
 		log.Printf("Recieved message: %s", string(message))
 
-		for _, c := range allClientConnections {
-			err = c.conn.WriteMessage(websocket.TextMessage, fmt.Appendf(nil, "%s: %s", username, string(message)))
-			if err != nil {
-				log.Println(err)
-			}
+		err = writeTextToAllConnections(fmt.Appendf(nil, "%s: %s", username, string(message)))
+		if err != nil {
+			log.Println(err)
 		}
 	}
+}
+
+func writeTextToAllConnections(message []byte) error {
+	for _, c := range allClientConnections {
+		err := c.conn.WriteMessage(websocket.TextMessage, message)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func removeConn(conn *websocket.Conn) []clientConnection {
+	for i, connection := range allClientConnections {
+		if connection.conn == conn {
+			return slices.Delete(allClientConnections, i, i+1)
+		}
+	}
+
+	return allClientConnections
 }
