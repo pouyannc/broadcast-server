@@ -7,22 +7,26 @@ import (
 	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/gorilla/websocket"
 )
 
-var allClientConnections []*websocket.Conn
-
 func main() {
-
 	args := os.Args[1:]
 
 	if len(args) < 1 {
-		fmt.Println("No arguments given, run 'broadcast-server help' for usage details.")
+		fmt.Println("No arguments given, run the help command for usage details.")
 		return
 	}
 
+	if args[0] == "help" {
+		fmt.Println(helpOutput())
+	}
+
 	if args[0] == "connect" {
-		if _, err := tea.NewProgram(model{}).Run(); err != nil {
+		if len(args) < 2 {
+			fmt.Println("Required username argument missing, run the help command for usage details.")
+			return
+		}
+		if _, err := tea.NewProgram(model{username: args[1]}).Run(); err != nil {
 			fmt.Printf("Oops, there was an error: %v\n", err)
 			os.Exit(1)
 		}

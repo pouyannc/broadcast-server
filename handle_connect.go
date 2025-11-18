@@ -13,16 +13,26 @@ var upgrader = websocket.Upgrader{
 	WriteBufferSize: 1024,
 }
 
+type clientConnection struct {
+	username string
+	conn     *websocket.Conn
+}
+
+var allClientConnections []clientConnection
+
 func handleConnect(w http.ResponseWriter, r *http.Request) {
+	reqHeader := r.Header
+	username := reqHeader.Get("X-Username")
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Println(err)
 		return
 	}
 	defer conn.Close()
-	fmt.Printf("Connection from %v\n", conn.RemoteAddr())
-	allClientConnections = append(allClientConnections, conn)
-	fmt.Println("Current number of connected clients: ", len(allClientConnections))
+	log.Printf("Connection from %s at addr: %v\n", username, conn.RemoteAddr())
+
+	allClientConnections = append(allClientConnections, clientConnection{username: username, conn: conn})
+	log.Println("Current number of connected clients: ", len(allClientConnections))
 
 	for {
 		messageType, message, err := conn.ReadMessage()
@@ -39,7 +49,7 @@ func handleConnect(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Recieved message: %s", string(message))
 
 		for _, c := range allClientConnections {
-			err = c.WriteMessage(websocket.TextMessage, message)
+			err = c.conn.WriteMessage(websocket.TextMessage, fmt.Appendf(nil, "%s: %s", username, string(message)))
 			if err != nil {
 				log.Println(err)
 			}
