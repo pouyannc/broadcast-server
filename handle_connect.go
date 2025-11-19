@@ -19,7 +19,13 @@ type clientConnection struct {
 	conn     *websocket.Conn
 }
 
+type messageLog struct {
+	username string
+	message  string
+}
+
 var allClientConnections []clientConnection
+var messageHistory []messageLog
 
 func handleConnect(w http.ResponseWriter, r *http.Request) {
 	reqHeader := r.Header
@@ -40,6 +46,13 @@ func handleConnect(w http.ResponseWriter, r *http.Request) {
 
 	allClientConnections = append(allClientConnections, clientConnection{username: username, conn: conn})
 	log.Println("Current number of connected clients: ", len(allClientConnections))
+
+	for _, m := range messageHistory {
+		err = conn.WriteMessage(websocket.TextMessage, fmt.Appendf(nil, "%s: %s", m.username, string(m.message)))
+		if err != nil {
+			log.Println(err)
+		}
+	}
 
 	for {
 		messageType, message, err := conn.ReadMessage()
@@ -62,6 +75,11 @@ func handleConnect(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			log.Println(err)
 		}
+
+		messageHistory = append(messageHistory, messageLog{
+			username: username,
+			message:  string(message),
+		})
 	}
 }
 
